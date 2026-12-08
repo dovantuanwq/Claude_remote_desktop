@@ -204,6 +204,15 @@ def _short(p, n=120):
     return s if len(s) <= n else s[:n] + "…"
 
 
+def _utf8_console():
+    """Console Windows (cp1252/cp437) không in được tiếng Việt."""
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="claude-agent")
     ap.add_argument("--code", help="mã kết nối CR1-... (lấy từ Claude: 'cho tôi mã kết nối')")
@@ -215,6 +224,7 @@ def main(argv=None):
     ap.add_argument("--fake", action="store_true", help="desktop giả lập để test")
     ap.add_argument("--nogui", action="store_true", help="không hiện cửa sổ")
     args = ap.parse_args(argv)
+    _utf8_console()
 
     cfg_path = Path(args.config) if args.config else base_dir() / "agent.json"
     cfg = load_config(cfg_path, args)

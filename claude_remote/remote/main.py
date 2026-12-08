@@ -20,6 +20,15 @@ from claude_remote.core.errors import RemoteError
 from . import config
 
 
+def _utf8_console():
+    """Console Windows (cp1252/cp437) không in được tiếng Việt."""
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="claude-remote")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -37,6 +46,7 @@ def main(argv=None):
     c.add_argument("--timeout", type=float, default=30)
     c.add_argument("--out", help="lưu ảnh screenshot ra file")
     args = ap.parse_args(argv)
+    _utf8_console()
 
     # MCP dùng stdout cho giao thức -> log ra stderr
     logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(asctime)s %(name)s %(message)s")
