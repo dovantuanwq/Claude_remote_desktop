@@ -1,0 +1,4 @@
+websockets>=12
+mcp>=1.2
+pillow>=10
+uiautomation>=2.0.18 ; sys_platform == "win32"
