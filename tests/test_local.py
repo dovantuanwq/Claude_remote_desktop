@@ -35,7 +35,7 @@ def env(home, fake):
 
 
 def start_agent(home, fake, token, name="test-pc"):
-    cmd = [sys.executable, "-m", "claude_remote.agent.main", "--hub", f"ws://127.0.0.1:{PORT}",
+    cmd = [sys.executable, "-m", "claude_remote.agent.main", "--nogui", "--hub", f"ws://127.0.0.1:{PORT}",
            "--name", name, "--token", token, "--config", str(Path(home) / f"{name}.json")]
     if fake:
         cmd.append("--fake")
@@ -55,7 +55,7 @@ async def main(fake):
     from mcp.client.stdio import stdio_client
 
     home = Path(tempfile.mkdtemp(prefix="crtest-"))
-    (home / "hub.json").write_text(json.dumps({"port": PORT}))
+    (home / "hub.json").write_text(json.dumps({"port": PORT, "relay": False}))
     from claude_remote.remote import config
     os.environ["CLAUDE_REMOTE_HOME"] = str(home)
     cfg = config.load()

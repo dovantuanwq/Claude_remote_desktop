@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.2",
+  "name": "claude-remote",
+  "display_name": "Claude Remote",
+  "version": "0.2.0",
+  "description": "Điều khiển máy Windows khác (cùng hoặc khác mạng) qua claude-agent.exe",
+  "author": {"name": "dovantuanwq"},
+  "server": {
+    "type": "binary",
+    "entry_point": "server/claude-remote.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/claude-remote.exe",
+      "args": ["mcp"]
+    }
+  },
+  "tools": [
+    {"name": "connection_code", "description": "Mã kết nối cho claude-agent.exe"},
+    {"name": "list_targets", "description": "Danh sách máy"},
+    {"name": "start_session", "description": "Mở phiên điều khiển"},
+    {"name": "end_session", "description": "Kết thúc phiên"},
+    {"name": "list_windows", "description": "Cửa sổ đang mở"},
+    {"name": "ui_tree", "description": "Cây UI dạng text gọn"},
+    {"name": "ui_find", "description": "Tìm phần tử UI"},
+    {"name": "ui_act", "description": "Thao tác phần tử UI"},
+    {"name": "keys", "description": "Gõ phím"},
+    {"name": "mouse", "description": "Chuột theo tọa độ"},
+    {"name": "screenshot", "description": "Chụp màn hình tiết kiệm"},
+    {"name": "wait_for", "description": "Chờ cửa sổ/phần tử"},
+    {"name": "run_command", "description": "Chạy lệnh"}
+  ],
+  "compatibility": {"platforms": ["win32"]}
+}

@@ -4,6 +4,7 @@ Mọi tool (trừ `list_targets`) có tham số bắt buộc `target` = tên má
 
 | Tool | Tham số chính | Trả về |
 |---|---|---|
+| `connection_code` | – | mã `CR1-…` cho claude-agent.exe + trạng thái kết nối khác mạng |
 | `list_targets` | – | `tên\|online/offline\|OS\|screens\|user\|last_seen` |
 | `start_session` | target | danh sách cửa sổ + ảnh tổng quan (scale 0.25, gray) |
 | `end_session` | target | – |

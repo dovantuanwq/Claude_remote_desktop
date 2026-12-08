@@ -1,15 +1,14 @@
 ---
 name: remote-control
-description: Điều khiển một máy tính Windows khác qua claude-remote (agent WebSocket). Dùng khi người dùng nói "điều khiển máy …", "vào máy …", "làm trên máy …", nêu tên một máy trong list_targets, hoặc đưa mã ghép nối 6 số.
+description: Điều khiển một máy tính Windows khác (cùng hoặc khác mạng) qua claude-remote và claude-agent.exe. Dùng khi người dùng nói "điều khiển máy …", "vào máy …", "làm trên máy …", nêu tên một máy trong list_targets, hoặc hỏi cách kết nối máy mới.
 ---
 
 # Điều khiển máy tính từ xa
 
 ## Bắt đầu
-1. Gọi `list_targets`. Nếu máy người dùng nêu chưa có:
-   - Có mã 6 số → `pair_target(code, name)`.
-   - Không có → hướng dẫn: chạy claude-agent.exe trên máy đó, đọc mã 6 số ở khay hệ thống.
-2. Máy offline → báo người dùng kiểm tra agent và mạng. Không thử lại liên tục.
+1. Gọi `list_targets`. Nếu máy người dùng nêu chưa có → gọi `connection_code`, đưa mã `CR1-…` cho người dùng và
+   hướng dẫn: chép claude-agent.exe sang máy đó, chạy, dán mã, đặt tên máy, bấm Kết nối (khác mạng vẫn được).
+2. Máy offline → báo người dùng kiểm tra cửa sổ Claude Remote Agent trên máy đó (có bị Dừng/Tạm ngắt không) và Internet. Không thử lại liên tục.
 3. Gọi `start_session(target)` để xem tổng quan rồi mới thao tác.
 
 ## Thứ tự ưu tiên (tiết kiệm)
@@ -27,6 +26,6 @@ description: Điều khiển một máy tính Windows khác qua claude-remote (a
 ## Xử lý lỗi
 - `NOT_FOUND`: gọi lại `ui_tree` (giao diện đã đổi) rồi thử lại 1 lần.
 - `TIMEOUT` / `DISCONNECTED`: gọi `list_targets` kiểm tra, báo người dùng nếu vẫn offline.
-- `PERMISSION_DENIED`: agent đang ở chế độ chỉ xem, báo người dùng.
+- `PERMISSION_DENIED`: agent đang ở chế độ chỉ xem hoặc bị Tạm ngắt, báo người dùng.
 
 Chi tiết tham số từng tool: `reference/methods.md`.

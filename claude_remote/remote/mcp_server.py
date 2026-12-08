@@ -60,11 +60,27 @@ async def list_targets() -> str:
     except RemoteError as e:
         raise ToolError(f"{e.code}: {e.msg}") from None
     if not rows:
-        return "Chưa có máy nào. Chạy claude-agent.exe trên máy đích (cùng token/hub)."
+        return "Chưa có máy nào. Gọi connection_code rồi hướng dẫn người dùng chạy claude-agent.exe trên máy đích."
     return "\n".join(
         f"{r['name']}|{'online' if r['online'] else 'offline'}|{r.get('os')}|screens={r.get('screens')}"
         f"|user={r.get('user')}|last_seen={r.get('last_seen')}" + ("|readonly" if r.get("readonly") else "")
         for r in rows)
+
+
+@mcp.tool()
+async def connection_code() -> str:
+    """Mã kết nối để đưa cho người dùng nhập vào claude-agent.exe trên máy mới (dùng được cả khác mạng)."""
+    from . import config
+    cfg = config.load()
+    t = getattr(hub(), "tunnel", None)
+    if t is None:
+        net = "Hub đang chạy ở tiến trình khác; khác mạng phụ thuộc tiến trình đó."
+    elif t.public_url:
+        net = f"Khác mạng: SẴN SÀNG ({t.public_url})."
+    else:
+        net = f"Khác mạng: CHƯA sẵn sàng ({t.error or 'đang mở tunnel, thử lại sau vài giây'}). Trong LAN vẫn dùng được."
+    return (f"Mã kết nối: {config.connection_code(cfg)}\n{net}\n"
+            "Hướng dẫn người dùng: chạy claude-agent.exe trên máy cần điều khiển, dán mã này, đặt tên máy, bấm Kết nối.")
 
 
 @mcp.tool()

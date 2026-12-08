@@ -306,10 +306,17 @@ class RemoteHub:
 
 
 def connect_or_start(cfg: dict | None = None, port=None):
-    """Dùng cho MCP: tự bật hub trong thread; nếu cổng đã có hub khác chạy thì làm controller."""
+    """Dùng cho MCP: tự bật hub (+ tunnel khác mạng) trong thread; nếu cổng đã có hub khác chạy thì làm controller."""
     cfg = cfg if cfg is not None else config.load()
     try:
-        return ThreadedHub(Hub(cfg, port=port))
+        th = ThreadedHub(Hub(cfg, port=port))
     except OSError as e:
         log.info("cổng bận (%s) - kết nối vào hub đang chạy", e)
-        return RemoteHub(f"ws://127.0.0.1:{port or cfg.get('port', 8765)}", cfg["admin_token"])
+        rh = RemoteHub(f"ws://127.0.0.1:{port or cfg.get('port', 8765)}", cfg["admin_token"])
+        rh.tunnel = None
+        return rh
+    th.tunnel = None
+    if cfg.get("relay", True):
+        from .relay import Tunnel
+        th.tunnel = Tunnel(th.hub.port, cfg["topic"], cfg["shared_token"]).start()
+    return th

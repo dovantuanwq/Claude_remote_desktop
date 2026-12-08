@@ -5,6 +5,7 @@
   claude-remote targets                      liệt kê máy
   claude-remote call <target> <method> --json '{...}' [--out anh.jpg]
   claude-remote token                        in token để điền vào agent.json
+  claude-remote code                         in mã kết nối (CR1-...) cho claude-agent.exe
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ def main(argv=None):
     h.add_argument("--host")
     sub.add_parser("targets")
     sub.add_parser("token")
+    sub.add_parser("code")
     c = sub.add_parser("call")
     c.add_argument("target")
     c.add_argument("method")
@@ -45,11 +47,16 @@ def main(argv=None):
     elif args.cmd == "hub":
         from .hub import Hub
         cfg = config.load()
-        print(f"hub: {config.path()}\nshared_token (điền vào agent.json): {cfg['shared_token']}", file=sys.stderr)
+        print(f"hub: {config.path()}\nMã kết nối cho claude-agent.exe: {config.connection_code(cfg)}", file=sys.stderr)
+        if cfg.get("relay", True):
+            from .relay import Tunnel
+            Tunnel(int(args.port or cfg["port"]), cfg["topic"], cfg["shared_token"]).start()
         try:
             asyncio.run(Hub(cfg, host=args.host, port=args.port).serve())
         except KeyboardInterrupt:
             pass
+    elif args.cmd == "code":
+        print(config.connection_code(config.load()))
     elif args.cmd == "token":
         cfg = config.load()
         print(json.dumps({"shared_token": cfg["shared_token"], "port": cfg["port"], "config": str(config.path())}, indent=2))

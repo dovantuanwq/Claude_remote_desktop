@@ -1,0 +1,58 @@
+name: build-windows
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Test (Python, desktop giả lập)
+        run: |
+          python -m pip install -r requirements.txt
+          python tests/test_local.py --fake
+          python tests/test_relay.py
+      - name: Build exe + mcpb + skill
+        run: powershell -ExecutionPolicy Bypass -File build\build.ps1
+      - name: Smoke test exe (UIA thật trên runner)
+        shell: pwsh
+        run: |
+          $env:CLAUDE_REMOTE_HOME = "$env:RUNNER_TEMP\crhome"
+          New-Item -ItemType Directory -Force $env:CLAUDE_REMOTE_HOME | Out-Null
+          '{"port": 8765, "relay": false}' | Set-Content "$env:CLAUDE_REMOTE_HOME\hub.json"
+          $tok = (dist\claude-remote.exe token | ConvertFrom-Json).shared_token
+          $code = dist\claude-remote.exe code
+          if (-not $code.StartsWith("CR1-")) { throw "code lỗi" }
+          Start-Process dist\claude-remote.exe -ArgumentList "hub"
+          Start-Sleep 3
+          Start-Process dist\claude-agent.exe -ArgumentList "--nogui","--hub","ws://127.0.0.1:8765","--token",$tok,"--name","ci","--config","$env:RUNNER_TEMP\agent.json"
+          Start-Sleep 8
+          dist\claude-remote.exe targets
+          dist\claude-remote.exe call ci system_info
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:RUNNER_TEMP\agent.log"; throw "agent exe không chạy" }
+          Start-Process notepad; Start-Sleep 3
+          dist\claude-remote.exe call ci list_windows
+          dist\claude-remote.exe call ci ui_tree --json '{"window":"Notepad","depth":6}'
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:RUNNER_TEMP\agent.log"; throw "UIA trong exe lỗi" }
+          dist\claude-remote.exe call ci screenshot --json '{"scale":0.3}' --out "$env:RUNNER_TEMP\s.jpg"
+          if ($LASTEXITCODE -ne 0) { throw "screenshot lỗi" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claude-remote-windows
+          path: dist/release/*
+      - name: Release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest dist/release/* --prerelease --target "${GITHUB_SHA}" \
+            --title "Claude Remote (bản build mới nhất)" \
+            --notes "Tải claude-agent.exe (máy bị điều khiển), claude-remote.mcpb (máy có Claude Desktop), remote-control.skill. Build từ ${GITHUB_SHA::7}."

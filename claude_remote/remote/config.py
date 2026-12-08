@@ -4,7 +4,8 @@
   "host": "0.0.0.0", "port": 8765,
   "shared_token": "...",            # agent nào có token này đều vào được (giai đoạn 1: cấu hình tay)
   "agents": {"may-mai-kinh": "..."},# token riêng từng máy (ưu tiên)
-  "admin_token": "..."              # cho CLI/MCP khác kết nối vào hub đang chạy
+  "admin_token": "...",             # cho CLI/MCP khác kết nối vào hub đang chạy
+  "relay": true, "topic": "..."     # khác mạng: cloudflared + ntfy (xem relay.py)
 }
 """
 from __future__ import annotations
@@ -35,10 +36,10 @@ def load() -> dict:
     p = path()
     cfg = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     changed = False
-    for k, v in (("host", "0.0.0.0"), ("port", 8765), ("agents", {}), ("known", {})):
+    for k, v in (("host", "0.0.0.0"), ("port", 8765), ("agents", {}), ("known", {}), ("relay", True)):
         if k not in cfg:
             cfg[k], changed = v, True
-    for k in ("shared_token", "admin_token"):
+    for k in ("shared_token", "admin_token", "topic"):
         if not cfg.get(k):
             cfg[k], changed = secrets.token_urlsafe(24), True
     if changed:
@@ -51,3 +52,8 @@ def save(cfg: dict):
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, p)
+
+
+def connection_code(cfg: dict) -> str:
+    from .relay import make_code
+    return make_code(cfg["topic"], cfg["shared_token"])
